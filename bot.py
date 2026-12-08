@@ -248,15 +248,36 @@ async def handle_webapp_data(message: types.Message):
 
 
 # ================= FASTAPI SERVER =================
+
+WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "")
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    polling_task = asyncio.create_task(dp.start_polling(bot))
+    await bot.set_webhook(
+        url=f"{BASE_URL}/telegram/webhook",
+        secret_token=WEBHOOK_SECRET or None
+    )
     yield
-    polling_task.cancel()
     await bot.session.close()
 
-
 app = FastAPI(lifespan=lifespan)
+
+@app.post("/telegram/webhook")
+async def telegram_webhook(request: Request):
+    if WEBHOOK_SECRET:
+        received = request.headers.get(
+            "X-Telegram-Bot-Api-Secret-Token"
+        )
+        if received != WEBHOOK_SECRET:
+            return JSONResponse({"ok": False}, status_code=403)
+
+    data = await request.json()
+    update = types.Update.model_validate(
+        data, context={"bot": bot}
+    )
+    await dp.feed_update(bot, update)
+
+    return JSONResponse({"ok": True})
 
 
 @app.get("/", response_class=HTMLResponse)
