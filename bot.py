@@ -19,7 +19,7 @@ from aiogram.types import (
 from docx import Document
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
-from google import genai
+from openai import OpenAI
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.util import Inches, Pt
