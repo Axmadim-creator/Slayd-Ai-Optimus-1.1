@@ -27,7 +27,7 @@ import uvicorn
 
 # ================= SOZLAMALAR (Environment Variables) =================
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 BASE_URL = os.environ.get("BASE_URL", "https://slayd-ai-optimus-11.vercel.app")
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "123456789"))
 # ======================================================================
@@ -35,8 +35,8 @@ ADMIN_ID = int(os.environ.get("ADMIN_ID", "123456789"))
 logging.basicConfig(level=logging.INFO)
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
-ai_client = genai.Client(api_key=GEMINI_API_KEY)
-
+ai_client = OpenAI(api_key=OPENAI_API_KEY)
+ai_client = OpenAI(api_key=OPENAI_API_KEY)
 
 # ================= AI VA FAYL YARATISH FUNKSIYALARI =================
 def generate_ai_content(tool: str, topic: str, lang: str, count: int) -> dict:
@@ -64,14 +64,15 @@ def generate_ai_content(tool: str, topic: str, lang: str, count: int) -> dict:
         ]
     }}
     """
-    response = ai_client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt,
-    )
-    raw_text = response.text.strip()
-    raw_text = re.sub(r"^```json\s*|\s*```$", "", raw_text, flags=re.MULTILINE).strip()
-    return json.loads(raw_text)
+    response = ai_client.responses.create(
+    model="gpt-4.1-mini",
+    input=prompt,
+    text={"format": {"type": "json_object"}}
+)
 
+raw_text = response.output_text.strip()
+raw_text = re.sub(r"^```json\s*|\s*```$", "", raw_text).strip()
+return json.loads(raw_text)
 
 def create_pptx(data: dict, filename: str):
     prs = Presentation()
